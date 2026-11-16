@@ -583,29 +583,42 @@ Perfect for programmatic processing:
 php artisan safeguard:check --format=json > security-report.json
 ```
 
-### CI Format
+### CI Mode
 
-Optimized for CI/CD environments:
+Optimized for CI/CD logs (no colors, one line per rule):
 
 ```bash
-php artisan safeguard:check --format=ci --fail-on-error
+php artisan safeguard:check --ci --fail-on-error
 ```
 
 ### JUnit XML Format
 
-For test result integration:
+For test result integration (GitLab `reports: junit`, Jenkins `junit` step, Azure DevOps `PublishTestResults`):
 
 ```bash
 php artisan safeguard:check --format=junit > security-results.xml
 ```
 
+Each rule becomes a test case; rules failing with an `error` or `critical` severity are reported as failures, warnings are reported in `<system-out>` without failing the suite. See [Output Formats](Output-Formats#junit-xml-format) for the full mapping.
+
 ### HTML Format
 
-For human-readable reports:
+For human-readable reports (single self-contained file, ideal as a build artifact):
 
 ```bash
 php artisan safeguard:check --format=html > security-report.html
 ```
+
+### Exit Codes with Report Formats
+
+`--format=json`, `--format=junit` and `--format=html` exit with `1` as soon as an `error` or `critical` issue is found, even without `--fail-on-error`, and the report is fully written before that. Publish reports even when the job fails:
+
+- GitLab CI: `artifacts: when: always`
+- GitHub Actions: `if: always()` on the upload step
+- Azure DevOps: `condition: succeededOrFailed()` on the publish task
+- Jenkins: publish in a `post { always { ... } }` block
+
+If the job itself must not fail, append `|| true` to the command and rely on the published test results instead.
 
 ## 🔧 Advanced CI/CD Patterns
 

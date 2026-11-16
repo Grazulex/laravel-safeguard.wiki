@@ -40,6 +40,12 @@ php artisan safeguard:check --env=production --env-rules
 # 📊 Get JSON output for automation
 php artisan safeguard:check --format=json
 
+# 🧪 JUnit XML report for GitLab, Jenkins, Azure DevOps...
+php artisan safeguard:check --format=junit > security-results.xml
+
+# 🌐 Standalone HTML report
+php artisan safeguard:check --format=html > security-report.html
+
 # 🚀 CI/CD usage (no colors, fail on error)
 php artisan safeguard:check --ci --fail-on-error
 
@@ -59,7 +65,7 @@ php artisan safeguard:check --quiet --fail-on-error
 ### Exit Codes
 
 - `0`: All checks passed successfully
-- `1`: One or more checks failed (only when using `--fail-on-error`)
+- `1`: One or more checks failed with an `error` or `critical` severity. With the default `cli` format this only happens with `--fail-on-error` or `--ci`; the `json`, `junit` and `html` formats always return `1` in that case. Warnings never change the exit code.
 - `2`: Configuration error or invalid arguments
 
 ### Sample Output

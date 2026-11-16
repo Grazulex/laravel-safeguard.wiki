@@ -217,57 +217,66 @@ $config = SafeguardConfig::forEnvironment('production', [
 
 ### Built-in Formatters
 
-```php
-use YourOrg\LaravelSafeguard\Formatters\JsonFormatter;
-use YourOrg\LaravelSafeguard\Formatters\HtmlFormatter;
-use YourOrg\LaravelSafeguard\Formatters\JunitFormatter;
+The formatters behind `safeguard:check --format=json|junit|html` can be used directly. They take the collection returned by `SafeguardManager::runChecks()` (or `runChecksForEnvironment()`) and the environment name, and return a string.
 
-$results = $safeguard->check();
+```php
+use Grazulex\LaravelSafeguard\Formatters\HtmlFormatter;
+use Grazulex\LaravelSafeguard\Formatters\JsonFormatter;
+use Grazulex\LaravelSafeguard\Formatters\JunitFormatter;
+use Grazulex\LaravelSafeguard\Services\SafeguardManager;
+
+$results = app(SafeguardManager::class)->runChecks();
+$environment = app()->environment();
 
 // JSON format
-$jsonFormatter = new JsonFormatter();
-$json = $jsonFormatter->format($results);
+$json = (new JsonFormatter())->format($results, $environment);
 
-// HTML format
-$htmlFormatter = new HtmlFormatter();
-$html = $htmlFormatter->format($results);
+// HTML format (self-contained page, inline CSS, no JavaScript)
+$html = (new HtmlFormatter())->format($results, $environment);
 
-// JUnit format
-$junitFormatter = new JunitFormatter();
-$xml = $junitFormatter->format($results);
+// JUnit XML format
+$xml = (new JunitFormatter())->format($results, $environment);
+
+file_put_contents(storage_path('logs/safeguard-junit.xml'), $xml);
+```
+
+`AbstractFormatter::summarize($results)` returns the counters used by all formats:
+
+```php
+use Grazulex\LaravelSafeguard\Formatters\AbstractFormatter;
+
+$summary = AbstractFormatter::summarize($results);
+// ['total' => 10, 'passed' => 8, 'errors' => 1, 'warnings' => 1]
 ```
 
 ### Custom Formatter
 
-```php
-use YourOrg\LaravelSafeguard\Formatters\FormatterInterface;
-use YourOrg\LaravelSafeguard\Results\CheckResults;
+Implement `FormatterInterface` (or extend `AbstractFormatter` to reuse its helpers). Each item of the collection is an array with the keys `rule`, `description`, `severity` and `result` (a `SafeguardResult`).
 
-class CustomFormatter implements FormatterInterface
+```php
+use Grazulex\LaravelSafeguard\Formatters\AbstractFormatter;
+use Illuminate\Support\Collection;
+
+class CustomFormatter extends AbstractFormatter
 {
-    public function format(CheckResults $results): string
+    public function format(Collection $results, string $environment): string
     {
-        $output = "Custom Security Report\n";
+        $output = "Custom Security Report ({$environment})\n";
         $output .= "======================\n\n";
-        
-        foreach ($results->getResults() as $ruleName => $result) {
-            $status = $result->isSuccessful() ? 'PASS' : 'FAIL';
-            $output .= "[{$status}] {$ruleName}: {$result->getMessage()}\n";
+
+        foreach ($results as $check) {
+            $status = $check['result']->passed() ? 'PASS' : 'FAIL';
+            $output .= "[{$status}] {$check['rule']}: {$check['result']->message()}\n";
         }
-        
+
         return $output;
-    }
-    
-    public function getContentType(): string
-    {
-        return 'text/plain';
     }
 }
 
-// Register and use custom formatter
-$formatter = new CustomFormatter();
-$output = $formatter->format($results);
+$output = (new CustomFormatter())->format($results, app()->environment());
 ```
+
+Custom formatters are not selectable through `--format`; use them from your own code or command.
 
 ## 🎣 Events API
 
