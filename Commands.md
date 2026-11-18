@@ -20,6 +20,8 @@ php artisan safeguard:check [options]
 | `--fail-on-error` | Exit with error code if rules fail | `--fail-on-error` | `false` |
 | `--ci` | CI-friendly output (no colors) | `--ci` | `false` |
 | `--env-rules` | Use environment-specific rules only | `--env-rules` | `false` |
+| `--baseline=PATH` | Use this [baseline file](Baseline) of accepted findings | `--baseline=ci/safeguard-baseline.json` | `safeguard.baseline.path` |
+| `--no-baseline` | Ignore the [baseline](Baseline): every finding counts | `--no-baseline` | `false` |
 | `--severity=LEVEL` | Run only rules with specific severity | `--severity=critical` | All severities |
 | `--rules=RULES` | Run only specific rules | `--rules=app-key-is-set,csrf-enabled` | All enabled rules |
 | `--verbose` | Show detailed output | `--verbose` | `false` |
@@ -49,6 +51,10 @@ php artisan safeguard:check --format=html > security-report.html
 # 🚀 CI/CD usage (no colors, fail on error)
 php artisan safeguard:check --ci --fail-on-error
 
+# 📎 Use a specific baseline of accepted findings, or ignore it
+php artisan safeguard:check --ci --baseline=ci/safeguard-baseline.json
+php artisan safeguard:check --ci --no-baseline
+
 # 🚨 Check only critical issues
 php artisan safeguard:check --severity=critical --fail-on-error
 
@@ -65,7 +71,7 @@ php artisan safeguard:check --quiet --fail-on-error
 ### Exit Codes
 
 - `0`: All checks passed successfully
-- `1`: One or more checks failed with an `error` or `critical` severity. With the default `cli` format this only happens with `--fail-on-error` or `--ci`; the `json`, `junit` and `html` formats always return `1` in that case. Warnings never change the exit code.
+- `1`: One or more checks failed with an `error` or `critical` severity. With the default `cli` format this only happens with `--fail-on-error` or `--ci`; the `json`, `junit` and `html` formats always return `1` in that case. Warnings never change the exit code. Findings accepted in the [baseline](Baseline) do not count; findings whose baseline exception has expired count again. An invalid baseline file (or a missing file given with `--baseline`) also returns `1`.
 - `2`: Configuration error or invalid arguments
 
 ### Sample Output

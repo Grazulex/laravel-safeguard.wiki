@@ -75,6 +75,22 @@ php artisan safeguard:check --format=json
 
 `status` is `failed` when at least one rule failed with an `error` or `critical` severity, `warning` when only warnings were found, and `passed` otherwise.
 
+The top-level `baseline` object counts findings `accepted` in the [baseline](Baseline) and findings whose baseline exception has `expired`. Accepted findings are not counted in `summary.errors` / `summary.warnings`, and their result has `"status": "accepted"`. Every result covered by the baseline (accepted or expired) also gets a `baseline` object:
+
+```json
+{
+  "rule": "csrf-enabled",
+  "status": "accepted",
+  "severity": "error",
+  "message": "CSRF protection is disabled",
+  "baseline": {
+    "status": "accepted",
+    "reason": "Legacy payment webhook",
+    "expires": "2026-12-31"
+  }
+}
+```
+
 ### CI Mode
 
 Clean output without colors or header, optimized for CI/CD logs. It is enabled with the `--ci` flag (not a `--format` value).
@@ -91,6 +107,8 @@ php artisan safeguard:check --ci
 [FAIL] database-connection-encrypted: Database connection not encrypted
 ```
 
+Findings accepted in the [baseline](Baseline) are shown as `[ACCEPTED] rule: message (accepted in baseline until YYYY-MM-DD: reason)`; findings whose exception has expired stay `[FAIL]` with a `(baseline exception expired on YYYY-MM-DD: reason)` suffix.
+
 ### HTML Format
 
 Standalone HTML report for humans: a single file with inline CSS, no JavaScript and no external assets, so it can be archived as a CI artifact or attached to an email.
@@ -101,8 +119,9 @@ php artisan safeguard:check --format=html > security-report.html
 
 **Content:**
 - Environment, generation time and overall status
-- Summary cards (total, passed, errors, warnings)
-- One row per rule with a color-coded status badge (passed, warning, failed), rule id, description, severity and message
+- Summary cards (total, passed, errors, warnings, accepted in baseline, expired exceptions)
+- One row per rule with a color-coded status badge (passed, warning, failed, accepted), rule id, description, severity and message
+- A note under the message for findings accepted in the [baseline](Baseline) or whose exception has expired
 - Collapsible "Details" section with the rule details (recommendations, issues, current settings...)
 - All values are HTML-escaped
 
@@ -122,6 +141,8 @@ php artisan safeguard:check --format=junit > security-results.xml
     <properties>
       <property name="environment" value="production"/>
       <property name="warnings" value="1"/>
+      <property name="baseline_accepted" value="0"/>
+      <property name="baseline_expired" value="0"/>
     </properties>
     <testcase name="app-key-is-set" classname="safeguard.production"/>
     <testcase name="app-debug-false-in-production" classname="safeguard.production">
@@ -140,10 +161,12 @@ Recommendation: Enable SSL for the database connection</system-out>
 - Rules failing with an `error` or `critical` severity produce a `<failure>` whose `type` is the severity and whose body lists the rule details
 - Warnings do not fail the suite: they are reported in `<system-out>` (and counted in the `warnings` property), matching the CLI behavior
 - Passed rules are empty test cases
+- Findings accepted in the [baseline](Baseline) are reported as `<skipped message="Accepted in baseline until ...: reason"/>` (counted in the `skipped` attribute and the `baseline_accepted` property) and do not fail the suite
+- Findings whose baseline exception has expired stay `<failure>` (or `<system-out>` for warnings), with `Baseline exception expired on ...: reason` as the first line of the body; they are counted in the `baseline_expired` property
 
 ### Exit Codes
 
-The `json`, `junit` and `html` formats exit with `1` when at least one rule failed with an `error` or `critical` severity, and `0` otherwise (warnings never fail). The report is always written before exiting, so keep CI artifacts with `when: always` (GitLab), `always()` (GitHub Actions) or `succeededOrFailed()` (Azure DevOps).
+The `json`, `junit` and `html` formats exit with `1` when at least one rule failed with an `error` or `critical` severity, and `0` otherwise (warnings never fail). Findings accepted in the [baseline](Baseline) do not fail; findings whose exception has expired do. The report is always written before exiting, so keep CI artifacts with `when: always` (GitLab), `always()` (GitHub Actions) or `succeededOrFailed()` (Azure DevOps).
 
 Unknown `--format` values fall back to the default CLI output.
 

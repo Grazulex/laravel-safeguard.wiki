@@ -120,6 +120,17 @@ Specify where your custom security rules are located:
 'custom_rules_namespace' => 'App\\SafeguardRules',
 ```
 
+### 📎 Baseline of Accepted Findings
+
+Known findings whose risk is accepted until a given date are listed in a JSON file. Accepted findings no longer block; once their expiry date has passed they are flagged and block again. A missing file means "no baseline". See [Baseline](Baseline) for the file format.
+
+```php
+'baseline' => [
+    'enabled' => true,
+    'path' => base_path('safeguard-baseline.json'),
+],
+```
+
 ### 📋 Required Environment Variables
 
 Define which environment variables must be present:

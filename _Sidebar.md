@@ -19,6 +19,7 @@
 
 ## 🔧 Advanced Features
 - [🚀 CI/CD Integration](CI-CD-Integration)
+- [📎 Baseline of Accepted Findings](Baseline)
 - [⚡ Performance](Performance)
 
 ## 🛠️ Support & Help

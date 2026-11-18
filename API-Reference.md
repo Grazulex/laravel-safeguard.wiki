@@ -249,9 +249,43 @@ $summary = AbstractFormatter::summarize($results);
 // ['total' => 10, 'passed' => 8, 'errors' => 1, 'warnings' => 1]
 ```
 
+Findings accepted in the [baseline](Baseline) are counted neither in `errors` nor in `warnings` (so `total` can be greater than `passed + errors + warnings`). Baseline counters and helpers:
+
+```php
+AbstractFormatter::baselineSummary($results); // ['accepted' => 1, 'expired' => 0]
+AbstractFormatter::isAccepted($check);        // failed finding accepted by the baseline
+AbstractFormatter::isExpired($check);         // failed finding whose exception has expired
+AbstractFormatter::baselineOf($check);        // ['status' => 'accepted'|'expired', 'reason' => ..., 'expires' => 'YYYY-MM-DD'] or null
+```
+
+### Baseline
+
+`SafeguardManager::runChecks()` and `runChecksForEnvironment()` apply the [baseline of accepted findings](Baseline): a failed check covered by the baseline gets a `baseline` key (`status`, `reason`, `expires`). The baseline is loaded from the `safeguard.baseline` configuration on first use.
+
+```php
+use Grazulex\LaravelSafeguard\Baseline\Baseline;
+use Grazulex\LaravelSafeguard\Baseline\InvalidBaselineException;
+use Grazulex\LaravelSafeguard\Services\SafeguardManager;
+
+$manager = app(SafeguardManager::class);
+
+$manager->getBaseline();      // ?Baseline, loaded from the configuration
+$manager->setBaseline(Baseline::fromFile('/path/to/baseline.json'));
+$manager->setBaseline(null);  // disable the baseline
+$manager->resetBaseline();    // reload from the configuration on next use
+
+$baseline = Baseline::fromArray([
+    ['rule' => 'csrf-enabled', 'reason' => 'Legacy webhook', 'expires' => '2026-12-31'],
+]);
+$baseline->entryFor('csrf-enabled')?->isExpired(); // false until the end of 2026-12-31
+$annotated = $baseline->apply($results);
+```
+
+`Baseline::fromFile()`, `fromArray()` and `fromConfig()` throw `InvalidBaselineException` for an unreadable file, invalid JSON, a missing field, an invalid date or a duplicate rule.
+
 ### Custom Formatter
 
-Implement `FormatterInterface` (or extend `AbstractFormatter` to reuse its helpers). Each item of the collection is an array with the keys `rule`, `description`, `severity` and `result` (a `SafeguardResult`).
+Implement `FormatterInterface` (or extend `AbstractFormatter` to reuse its helpers). Each item of the collection is an array with the keys `rule`, `description`, `severity` and `result` (a `SafeguardResult`), plus `baseline` for failed checks covered by the [baseline](Baseline).
 
 ```php
 use Grazulex\LaravelSafeguard\Formatters\AbstractFormatter;

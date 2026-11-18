@@ -620,6 +620,28 @@ php artisan safeguard:check --format=html > security-report.html
 
 If the job itself must not fail, append `|| true` to the command and rely on the published test results instead.
 
+## 📎 Accepting Known Risks with a Baseline
+
+Instead of disabling a rule or making the job non-blocking, list the known finding in `safeguard-baseline.json` with a reason and an expiry date. It stays visible in every report but no longer fails the pipeline, until the exception expires:
+
+```json
+{
+    "accepted": [
+        {"rule": "csrf-enabled", "reason": "Legacy payment webhook, removed with ticket #123", "expires": "2026-12-31"}
+    ]
+}
+```
+
+```bash
+# Uses safeguard-baseline.json from the project root by default
+php artisan safeguard:check --ci
+
+# Audit job: ignore every accepted risk
+php artisan safeguard:check --ci --no-baseline
+```
+
+Accepted findings are reported as `[ACCEPTED]` in CI mode and as skipped test cases in JUnit. See [Baseline](Baseline).
+
 ## 🔧 Advanced CI/CD Patterns
 
 ### Security as Code
