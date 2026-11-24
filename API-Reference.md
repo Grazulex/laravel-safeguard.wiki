@@ -217,12 +217,13 @@ $config = SafeguardConfig::forEnvironment('production', [
 
 ### Built-in Formatters
 
-The formatters behind `safeguard:check --format=json|junit|html` can be used directly. They take the collection returned by `SafeguardManager::runChecks()` (or `runChecksForEnvironment()`) and the environment name, and return a string.
+The formatters behind `safeguard:check --format=json|junit|html|sarif` can be used directly. They take the collection returned by `SafeguardManager::runChecks()` (or `runChecksForEnvironment()`) and the environment name, and return a string.
 
 ```php
 use Grazulex\LaravelSafeguard\Formatters\HtmlFormatter;
 use Grazulex\LaravelSafeguard\Formatters\JsonFormatter;
 use Grazulex\LaravelSafeguard\Formatters\JunitFormatter;
+use Grazulex\LaravelSafeguard\Formatters\SarifFormatter;
 use Grazulex\LaravelSafeguard\Services\SafeguardManager;
 
 $results = app(SafeguardManager::class)->runChecks();
@@ -238,6 +239,9 @@ $html = (new HtmlFormatter())->format($results, $environment);
 $xml = (new JunitFormatter())->format($results, $environment);
 
 file_put_contents(storage_path('logs/safeguard-junit.xml'), $xml);
+
+// SARIF 2.1.0 format (GitHub code scanning)
+$sarif = (new SarifFormatter())->format($results, $environment);
 ```
 
 `AbstractFormatter::summarize($results)` returns the counters used by all formats:

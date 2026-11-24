@@ -203,6 +203,61 @@ jobs:
         attachments: reports/security-report.html
 ```
 
+### GitHub Code Scanning (SARIF)
+
+`--format=sarif` writes a SARIF 2.1.0 log that GitHub code scanning displays in the **Security** tab and on pull requests:
+
+```yaml
+name: Security Code Scanning
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  safeguard:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+
+    - name: Install dependencies
+      run: composer install --prefer-dist --no-progress
+
+    - name: Setup environment
+      run: |
+        cp .env.example .env
+        php artisan key:generate
+
+    - name: Run Laravel Safeguard
+      run: php artisan safeguard:check --env=production --format=sarif > safeguard.sarif
+
+    - name: Upload SARIF report
+      if: always()
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: safeguard.sarif
+        category: laravel-safeguard
+```
+
+Notes:
+
+- The command exits with `1` when an `error` or `critical` issue is found, so the upload step needs `if: always()`. Append `|| true` to the command if the alerts alone should gate the pull request.
+- The job needs the `security-events: write` permission, and code scanning must be available for the repository.
+- Findings that are not tied to a file are attached to `composer.json`; findings accepted in the [baseline](Baseline) are uploaded as suppressed `note` results. See [Output Formats](Output-Formats#sarif-format) for the full mapping.
+
 ## 🦊 GitLab CI
 
 ### Basic Configuration
@@ -609,9 +664,19 @@ For human-readable reports (single self-contained file, ideal as a build artifac
 php artisan safeguard:check --format=html > security-report.html
 ```
 
+### SARIF Format
+
+For code scanning dashboards (GitHub code scanning `upload-sarif`, and any other SARIF 2.1.0 consumer):
+
+```bash
+php artisan safeguard:check --format=sarif > safeguard.sarif
+```
+
+Each failed rule becomes a SARIF result with an `error`, `warning` or `note` level. See [GitHub Code Scanning (SARIF)](#github-code-scanning-sarif) for a complete workflow.
+
 ### Exit Codes with Report Formats
 
-`--format=json`, `--format=junit` and `--format=html` exit with `1` as soon as an `error` or `critical` issue is found, even without `--fail-on-error`, and the report is fully written before that. Publish reports even when the job fails:
+`--format=json`, `--format=junit`, `--format=html` and `--format=sarif` exit with `1` as soon as an `error` or `critical` issue is found, even without `--fail-on-error`, and the report is fully written before that. Publish reports even when the job fails:
 
 - GitLab CI: `artifacts: when: always`
 - GitHub Actions: `if: always()` on the upload step
@@ -640,7 +705,7 @@ php artisan safeguard:check --ci
 php artisan safeguard:check --ci --no-baseline
 ```
 
-Accepted findings are reported as `[ACCEPTED]` in CI mode and as skipped test cases in JUnit. See [Baseline](Baseline).
+Accepted findings are reported as `[ACCEPTED]` in CI mode as skipped test cases in JUnit and as suppressed `note` results in SARIF. See [Baseline](Baseline).
 
 ## 🔧 Advanced CI/CD Patterns
 

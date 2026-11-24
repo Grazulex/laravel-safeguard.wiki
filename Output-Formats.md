@@ -164,9 +164,109 @@ Recommendation: Enable SSL for the database connection</system-out>
 - Findings accepted in the [baseline](Baseline) are reported as `<skipped message="Accepted in baseline until ...: reason"/>` (counted in the `skipped` attribute and the `baseline_accepted` property) and do not fail the suite
 - Findings whose baseline exception has expired stay `<failure>` (or `<system-out>` for warnings), with `Baseline exception expired on ...: reason` as the first line of the body; they are counted in the `baseline_expired` property
 
+### SARIF Format
+
+[SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) log, the format used by GitHub code scanning and understood by most static analysis dashboards.
+
+```bash
+php artisan safeguard:check --format=sarif > safeguard.sarif
+```
+
+**Example Output:**
+```json
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Laravel Safeguard",
+          "informationUri": "https://github.com/Grazulex/laravel-safeguard",
+          "rules": [
+            {
+              "id": "app-debug-false-in-production",
+              "shortDescription": {
+                "text": "Ensures APP_DEBUG is false in production"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": ["security"],
+                "severity": "critical",
+                "security-severity": "9.0"
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "laravel-safeguard/production"
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "endTimeUtc": "2025-01-01T10:00:00Z"
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "app-debug-false-in-production",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "APP_DEBUG is enabled in production\n\nRecommendation: Set APP_DEBUG=false in production .env file"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "composer.json"
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "critical",
+            "status": "failed"
+          }
+        }
+      ],
+      "properties": {
+        "environment": "production",
+        "summary": {
+          "total": 1,
+          "passed": 0,
+          "errors": 1,
+          "warnings": 0
+        },
+        "baseline": {
+          "accepted": 0,
+          "expired": 0
+        }
+      }
+    }
+  ]
+}
+```
+
+**Mapping:**
+- Every executed rule (passed or not) is declared in `tool.driver.rules`, with its description, its default level and a `security-severity` score (`critical`: 9.0, `error`: 7.0, `warning`: 4.0)
+- Every failed rule is one entry of `results`; passed rules produce no result
+- `critical` and `error` severities map to the `error` level, `warning` to `warning`, `info` to `note`; any other severity is an `error`, as in the other formats
+- `message.text` is the rule message followed by the rule details (recommendations, issues, current settings...)
+- `locations` come from the `file` / `file_path` (and optional `line`) entries of the rule details, as paths relative to the project root; at most 10 locations are kept per result. Files outside of the project are ignored
+- Findings that are not tied to a file (most configuration rules) point to `composer.json`, because code scanning requires every result to be located in a file of the repository
+- Findings accepted in the [baseline](Baseline) stay in `results` with the `note` level and a `suppressions` entry (`kind: external`, `status: accepted`, the baseline reason as `justification`)
+- Findings whose baseline exception has expired keep their level, with `Baseline exception expired on ...: reason` in the message
+- Every result covered by the baseline has a `properties.baseline` object (`status`, `reason`, `expires`); `runs[0].properties` holds the environment and the same `summary` and `baseline` counters as the JSON format
+
+See [CI/CD Integration](CI-CD-Integration#github-code-scanning-sarif) to upload the report to GitHub code scanning.
+
 ### Exit Codes
 
-The `json`, `junit` and `html` formats exit with `1` when at least one rule failed with an `error` or `critical` severity, and `0` otherwise (warnings never fail). Findings accepted in the [baseline](Baseline) do not fail; findings whose exception has expired do. The report is always written before exiting, so keep CI artifacts with `when: always` (GitLab), `always()` (GitHub Actions) or `succeededOrFailed()` (Azure DevOps).
+The `json`, `junit`, `html` and `sarif` formats exit with `1` when at least one rule failed with an `error` or `critical` severity, and `0` otherwise (warnings never fail). Findings accepted in the [baseline](Baseline) do not fail; findings whose exception has expired do. The report is always written before exiting, so keep CI artifacts with `when: always` (GitLab), `always()` (GitHub Actions) or `succeededOrFailed()` (Azure DevOps).
 
 Unknown `--format` values fall back to the default CLI output.
 
@@ -193,6 +293,9 @@ php artisan safeguard:check --format=json > security-report.json
 
 # JUnit format for test integration
 php artisan safeguard:check --format=junit > security-results.xml
+
+# SARIF format for GitHub code scanning
+php artisan safeguard:check --format=sarif > safeguard.sarif
 ```
 
 ### Reporting
@@ -205,6 +308,7 @@ php artisan safeguard:check --format=html > reports/security-report.html
 php artisan safeguard:check --format=json > security.json
 php artisan safeguard:check --format=html > security.html
 php artisan safeguard:check --format=junit > security.xml
+php artisan safeguard:check --format=sarif > security.sarif
 php artisan safeguard:check --ci > security.txt
 ```
 

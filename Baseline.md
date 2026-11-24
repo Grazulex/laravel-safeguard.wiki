@@ -98,6 +98,7 @@ Machine-readable formats (see [Output Formats](Output-Formats)):
 
 - **JSON**: accepted results have `"status": "accepted"`; results covered by the baseline get a `baseline` object (`status`, `reason`, `expires`); a top-level `baseline` object counts `accepted` and `expired` findings.
 - **JUnit**: accepted findings are reported as `<skipped>` test cases (the `skipped` attribute counts them); expired ones stay `<failure>` with the expiry note in the body.
+- **SARIF**: accepted findings are reported with the `note` level and a `suppressions` entry carrying the reason; expired ones keep their level with the expiry note in the message.
 - **HTML**: accepted findings get an `accepted` badge, expired ones a red note, and the summary shows both counts.
 
 ## Programmatic usage

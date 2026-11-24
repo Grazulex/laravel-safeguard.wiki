@@ -204,6 +204,9 @@ php artisan safeguard:check --format=junit
 
 # HTML format (for reports)
 php artisan safeguard:check --format=html
+
+# SARIF format (for GitHub code scanning)
+php artisan safeguard:check --format=sarif
 ```
 
 ### How do I make security checks fail my CI/CD pipeline?

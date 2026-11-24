@@ -16,7 +16,7 @@ php artisan safeguard:check [options]
 | Option | Description | Example | Default |
 |--------|-------------|---------|---------|
 | `--env=ENVIRONMENT` | Specify environment to check | `--env=production` | Current environment |
-| `--format=FORMAT` | Output format (cli, json, html, junit) | `--format=json` | `cli` |
+| `--format=FORMAT` | Output format (cli, json, html, junit, sarif) | `--format=json` | `cli` |
 | `--fail-on-error` | Exit with error code if rules fail | `--fail-on-error` | `false` |
 | `--ci` | CI-friendly output (no colors) | `--ci` | `false` |
 | `--env-rules` | Use environment-specific rules only | `--env-rules` | `false` |
@@ -45,6 +45,9 @@ php artisan safeguard:check --format=json
 # 🧪 JUnit XML report for GitLab, Jenkins, Azure DevOps...
 php artisan safeguard:check --format=junit > security-results.xml
 
+# 🛡️ SARIF 2.1.0 report for GitHub code scanning
+php artisan safeguard:check --format=sarif > safeguard.sarif
+
 # 🌐 Standalone HTML report
 php artisan safeguard:check --format=html > security-report.html
 
@@ -71,7 +74,7 @@ php artisan safeguard:check --quiet --fail-on-error
 ### Exit Codes
 
 - `0`: All checks passed successfully
-- `1`: One or more checks failed with an `error` or `critical` severity. With the default `cli` format this only happens with `--fail-on-error` or `--ci`; the `json`, `junit` and `html` formats always return `1` in that case. Warnings never change the exit code. Findings accepted in the [baseline](Baseline) do not count; findings whose baseline exception has expired count again. An invalid baseline file (or a missing file given with `--baseline`) also returns `1`.
+- `1`: One or more checks failed with an `error` or `critical` severity. With the default `cli` format this only happens with `--fail-on-error` or `--ci`; the `json`, `junit`, `html` and `sarif` formats always return `1` in that case. Warnings never change the exit code. Findings accepted in the [baseline](Baseline) do not count; findings whose baseline exception has expired count again. An invalid baseline file (or a missing file given with `--baseline`) also returns `1`.
 - `2`: Configuration error or invalid arguments
 
 ### Sample Output
